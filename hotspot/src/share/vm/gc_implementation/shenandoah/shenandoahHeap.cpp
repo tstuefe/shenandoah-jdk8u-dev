@@ -1554,6 +1554,7 @@ void ShenandoahHeap::op_stw_evac() {
 }
 
 void ShenandoahHeap::op_updaterefs() {
+  tty->print_cr("REPRO: op_updaterefs called");
   update_heap_references(true);
 }
 
@@ -2138,6 +2139,8 @@ public:
       if (ShenandoahPacing) {
         _heap->pacer()->report_updaterefs(pointer_delta(update_watermark, r->bottom()));
       }
+tty->print_cr("REPRO: work() called for region");
+os::naked_short_sleep(10);
       if (_heap->cancelled_gc()) {
         return;
       }
