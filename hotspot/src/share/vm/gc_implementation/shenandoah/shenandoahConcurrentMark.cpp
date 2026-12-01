@@ -23,6 +23,7 @@
 
 #include "precompiled.hpp"
 
+#include "gc_implementation/shared/suspendibleThreadSet.hpp"
 #include "classfile/symbolTable.hpp"
 #include "classfile/systemDictionary.hpp"
 #include "code/codeCache.hpp"
@@ -166,6 +167,7 @@ public:
   void work(uint worker_id) {
     ShenandoahHeap* heap = ShenandoahHeap::heap();
     ShenandoahConcurrentWorkerSession worker_session(worker_id);
+    ShenandoahSuspendibleThreadSetJoiner stsj(ShenandoahSuspendibleWorkers);
     ShenandoahObjToScanQueue* q = _cm->get_queue(worker_id);
     ReferenceProcessor* rp;
     if (heap->process_references()) {
@@ -957,6 +959,9 @@ void ShenandoahConcurrentMark::mark_loop_work(T* cl, ShenandoahLiveData* live_da
 
   q = queues->claim_next();
   while (q != NULL) {
+    if (CANCELLABLE && ShenandoahSuspendibleWorkers && SuspendibleThreadSet::should_yield()) {
+      SuspendibleThreadSet::yield();
+    }
     if (CANCELLABLE && heap->cancelled_gc()) {
       return;
     }
@@ -986,6 +991,9 @@ void ShenandoahConcurrentMark::mark_loop_work(T* cl, ShenandoahLiveData* live_da
    * Normal marking loop:
    */
   while (true) {
+    if (CANCELLABLE && ShenandoahSuspendibleWorkers && SuspendibleThreadSet::should_yield()) {
+      SuspendibleThreadSet::yield();
+    }
     if (CANCELLABLE && heap->cancelled_gc()) {
       return;
     }
@@ -1007,6 +1015,8 @@ void ShenandoahConcurrentMark::mark_loop_work(T* cl, ShenandoahLiveData* live_da
 
     if (work == 0) {
       // No work encountered in current stride, try to terminate.
+      // Leave STS while in the terminator to avoid blocking safepoints.
+      ShenandoahSuspendibleThreadSetLeaver stsl(CANCELLABLE && ShenandoahSuspendibleWorkers);
       ShenandoahTerminatorTerminator tt(heap);
       if (terminator->offer_termination(&tt)) return;
     }
