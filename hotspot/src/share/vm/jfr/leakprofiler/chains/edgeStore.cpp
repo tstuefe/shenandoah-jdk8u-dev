@@ -234,6 +234,7 @@ StoredEdge* EdgeStore::associate_leak_context_with_candidate(const Edge* edge) {
   oop sample_object = edge->pointee();
   assert(sample_object != NULL, "invariant");
   assert(NULL == sample_object->mark(), "invariant");
+os::naked_short_sleep(2); // REPRO: hold MW=NULL (INFLATING) to widen race with Shenandoah
   sample_object->set_mark(markOop(leak_context_edge));
   return leak_context_edge;
 }

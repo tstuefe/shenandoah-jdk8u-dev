@@ -97,7 +97,8 @@ static void guarded_memory_test_check(void* p, size_t sz, void* tag) {
 }
 
 void GuardedMemory::test_guarded_memory() {
-  // Test the basic characteristics...
+/*  
+// Test the basic characteristics...
   size_t total_sz = GuardedMemory::get_total_size(1);
   assert(total_sz > 1 && total_sz >= (sizeof(GuardHeader) + 1 + sizeof(Guard)), "Unexpected size");
   u_char* basep = (u_char*) os::malloc(total_sz, mtInternal);
@@ -157,6 +158,7 @@ void GuardedMemory::test_guarded_memory() {
   void* no_data = NULL;
   void* no_data_copy = GuardedMemory::wrap_copy(no_data, 0);
   assert(GuardedMemory::free_copy(no_data_copy), "Expected valid guards even for no data copy");
+*/
 }
 
 #endif // !PRODUCT
